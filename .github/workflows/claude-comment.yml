@@ -1,0 +1,56 @@
+name: Claude Comment
+
+on:
+  workflow_call:
+    secrets:
+      anthropic_api_key:
+        required: true
+
+permissions: {}
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      comment: ${{ steps.claude.outputs.comment }}
+    steps:
+      - name: Check out the workflow revision
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          ref: ${{ github.workflow_sha }}
+          persist-credentials: false
+
+      - name: Check repository write access
+        id: access
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/scripts/claude_ci.py authorize
+
+      - name: Generate comment text
+        if: steps.access.outputs.allowed == 'true'
+        id: claude
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ANTHROPIC_API_KEY: ${{ secrets.anthropic_api_key }}
+        run: python3 .github/scripts/claude_ci.py generate
+
+  publish:
+    needs: generate
+    if: needs.generate.outputs.comment != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      issues: write
+    steps:
+      - name: Post comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMENT_JSON: ${{ needs.generate.outputs.comment }}
+        run: |
+          number=$(jq -er '(.pull_request.number // .issue.number) | numbers' "$GITHUB_EVENT_PATH")
+          printf '%s' "$COMMENT_JSON" |
+            gh api --method POST "repos/$GITHUB_REPOSITORY/issues/$number/comments" --input - --silent
