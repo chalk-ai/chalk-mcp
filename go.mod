@@ -1,6 +1,6 @@
 module github.com/chalk-ai/chalk-mcp
 
-go 1.24.0
+go 1.25.0
 
 require (
 	github.com/cockroachdb/errors v1.12.0
@@ -24,6 +24,6 @@ require (
 	github.com/stretchr/objx v0.5.2 // indirect
 	github.com/yosida95/uritemplate/v3 v3.0.2 // indirect
 	golang.org/x/sys v0.31.0 // indirect
-	golang.org/x/text v0.23.0 // indirect
+	golang.org/x/text v0.39.0 // indirect
 	gopkg.in/yaml.v3 v3.0.1 // indirect
 )
